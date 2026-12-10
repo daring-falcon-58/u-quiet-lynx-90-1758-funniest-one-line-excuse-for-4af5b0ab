@@ -80,6 +80,22 @@ def main() -> int:
         print("verification failed: entry holds a control character",
               file=sys.stderr)
         return 1
+    # Byte-level read-back: the text-mode read above uses universal
+    # newlines, so it would silently mask a CRLF write or an encoding
+    # drift. Compare the exact bytes on disk against the expected UTF-8
+    # encoding of the picked line plus one trailing newline, and re-check
+    # the gate on the written line length (the line is ASCII, so its byte
+    # length equals its character length here).
+    with open(path, "rb") as f:
+        raw = f.read()
+    if raw != (line + "\n").encode("utf-8"):
+        print("verification failed: entry.txt bytes do not match the picked line",
+              file=sys.stderr)
+        return 1
+    if not (GATE_MIN_CHARS <= len(raw) - 1 <= GATE_MAX_CHARS):
+        print("verification failed: entry.txt length outside the gate",
+              file=sys.stderr)
+        return 1
     print("wrote %s (%d chars)" % (path, len(line)))
     return 0
 
